@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web-based Library System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #010927; /* page background -> black */
+            color: #e5e7eb; /* default page text color (light) */
+            min-height: 100vh;
+        }
+
+        /* Card styling: dark surface to sit on the black background */
+        .container-card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 0 10px 0 rgba(0, 0, 0, 0.5);
+            max-width: 1024px;
+            background-color: #0b1220 !important; /* override Tailwind's bg-white */
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        /* Make active tab stand out on dark background */
+        .tab-button.active {
+            background-color: #2563eb; /* slightly darker indigo */
+            color: rgb(18, 1, 1);
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.35);
+        }
+
+        /* Override some Tailwind utility colors inside the card so text is readable */
+        .container-card .text-gray-700,
+        .container-card .text-gray-800,
+        .container-card .text-gray-600,
+        .container-card .text-gray-900,
+        .container-card .text-gray-500 {
+            color: #e7e9ec !important;
+        }
+
+    /* Replace light inner panels (white / gray-50) with dark surfaces similar to the catalog card */
+    .container-card .bg-white { background-color: #0f1724 !important; }
+    .container-card .bg-gray-50 { background-color: #0f1724 !important; }
+        .container-card .bg-indigo-100 { background-color: rgba(79, 79, 132, 0.08) !important; }
+
+        /* Inputs and textareas: dark background, light text, subtle border */
+        .container-card input,
+        .container-card textarea,
+        .container-card select {
+            background-color: #071228 !important;
+            color: #e7e9ec !important;
+            border-color: rgba(255,255,255,0.06) !important;
+        }
+
+        .container-card input::placeholder,
+        .container-card textarea::placeholder {
+            color: rgba(231,233,236,0.55) !important;
+        }
+
+        /* Make form shadows and rounded cards slightly more pronounced on dark bg */
+        .container-card .rounded-xl {
+            background-clip: padding-box;
+        }
+
+        /* Table header and status colors tuned for dark mode */
+        .container-card .text-indigo-600 { color: #93c5fd !important; }
+        .container-card .text-indigo-700 { color: #60a5fa !important; }
+
+        /* Borders / dividers inside the card: subtle light lines on dark background */
+        .container-card .border-gray-200,
+        .container-card .border-gray-300 {
+            border-color: rgba(255,255,255,0.04) !important;
+        }
+
+        .container-card .divide-gray-100,
+        .container-card .divide-gray-200 {
+            --tw-divide-opacity: 1 !important;
+            border-color: rgba(255,255,255,0.03) !important;
+        }
+
+        .container-card .shadow-inner { box-shadow: inset 0 1px 0 rgba(255,255,255,0.02); }
+
+    /* Book title color */
+    .container-card .book-title { color: #105c7f !important; font-weight: 600; }
+
+        /* Feedback message overrides (success/error/info) */
+        .container-card .bg-green-100 { background-color: rgba(16,185,129,0.08) !important; }
+        .container-card .text-green-800 { color: #34d399 !important; }
+
+        .container-card .bg-red-100 { background-color: rgba(239,68,68,0.08) !important; }
+        .container-card .text-red-800 { color: #fb7185 !important; }
+
+        .container-card .bg-blue-100 { background-color: rgba(59,130,246,0.06) !important; }
+        .container-card .text-blue-800 { color: #60a5fa !important; }
+    </style>
+        <style>
+            /* Dog runner styles */
+            .runner {
+                position: fixed;
+                width: 36px;
+                height: 36px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 26px;
+                z-index: 9999;
+                pointer-events: none;
+                transform-origin: center;
+            }
+
+            #page-dog { animation: runBorder 12s linear infinite; }
+            #page-cat { animation: runBorder 14s linear infinite; font-size:24px; }
+            #page-rabbit { animation: runBorder 10s linear infinite; font-size:22px; }
+            #page-bird { animation: runBorder 8s linear infinite; font-size:20px; }
+            #page-fox { animation: runBorder 16s linear infinite; font-size:24px; }
+
+            @keyframes runBorder {
+                0%   { top: 8px; left: 8px; transform: rotate(0deg); }
+                12.5% { top: 8px; left: calc(100% - 44px); transform: rotate(0deg); }
+                25%  { top: calc(100% - 44px); left: calc(100% - 44px); transform: rotate(90deg); }
+                37.5% { top: calc(100% - 44px); left: 8px; transform: rotate(180deg); }
+                50%  { top: 8px; left: 8px; transform: rotate(270deg); }
+                100% { top: 8px; left: 8px; transform: rotate(360deg); }
+            }
+        </style>
+</head>
+<body class="flex flex-col items-center p-4">
+
+    <!-- Animated animals that run around the page border -->
+    <div id="page-dog" class="runner" aria-hidden="true">🐶</div>
+    <div id="page-cat" class="runner" aria-hidden="true">🐱</div>
+    <div id="page-rabbit" class="runner" aria-hidden="true">🐰</div>
+    <div id="page-bird" class="runner" aria-hidden="true">🐦</div>
+    <div id="page-fox" class="runner" aria-hidden="true">🦊</div>
+
+
+    <div class="container-card w-full bg-white rounded-xl p-6 md:p-10 my-8">
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-6 border-b pb-3 text-center text-indigo-700">📚 Library Management System</h1>
+
+        <!-- Navigation Tabs -->
+        <div class="flex space-x-3 mb-6 border-b pb-2 justify-center">
+            <button class="tab-button px-5 py-2 font-semibold rounded-lg transition-colors duration-200 active text-indigo-700 hover:bg-indigo-100" data-target="view-books">View Catalog</button>
+            <button class="tab-button px-5 py-2 font-semibold rounded-lg transition-colors duration-200 text-gray-700 hover:bg-indigo-100" data-target="add-book">Add New Book</button>
+            <button class="tab-button px-5 py-2 font-semibold rounded-lg transition-colors duration-200 text-gray-700 hover:bg-indigo-100" data-target="borrow-return">Manage Status</button>
+        </div>
+
+        <!-- Feedback Message Area -->
+        <div id="feedback-message" class="p-4 mb-4 rounded-lg font-medium text-sm hidden" role="alert"></div>
+
+        <!-- View 1: Book Catalog (Default View) -->
+        <div id="view-books" class="content-view">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">Current Catalog Status</h2>
+            <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-inner">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-indigo-600 uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-indigo-600 uppercase tracking-wider">Title</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-indigo-600 uppercase tracking-wider">Author</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-indigo-600 uppercase tracking-wider">Description</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-indigo-600 uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="book-list-body" class="bg-white divide-y divide-gray-100">
+                        <!-- Books will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- View 2: Add Book Form -->
+        <div id="add-book" class="content-view hidden">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">Register New Book</h2>
+            <form id="add-book-form" class="space-y-6 p-6 border rounded-xl bg-gray-50">
+                <div>
+                    <label for="new-title" class="block text-sm font-semibold text-gray-700 mb-1">Book Title</label>
+                    <input type="text" id="new-title" name="title" placeholder="e.g., The White Tiger" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label for="new-author" class="block text-sm font-semibold text-gray-700 mb-1">Author Name</label>
+                    <input type="text" id="new-author" name="author" placeholder="e.g., Aravind Adiga" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label for="new-description" class="block text-sm font-semibold text-gray-700 mb-1">Description / Notes</label>
+                    <textarea id="new-description" name="description" rows="2" placeholder="e.g., Brief description; awards (optional)" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-lg shadow-md text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition duration-150">
+                    <svg class="w-5 h-5 inline mr-2 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    Add Book
+                </button>
+            </form>
+        </div>
+
+        <!-- View 3: Borrow / Return -->
+        <div id="borrow-return" class="content-view hidden">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">Borrow or Return Books</h2>
+            <form id="manage-form" class="space-y-6 p-6 border rounded-xl bg-gray-50">
+                <div>
+                    <label for="book-id-input" class="block text-sm font-semibold text-gray-700 mb-1">Book ID</label>
+                    <input type="number" id="book-id-input" name="id" placeholder="e.g., 101" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                </div>
+                <div class="flex space-x-4">
+                    <button type="button" id="borrow-button" class="flex-1 py-2.5 px-4 rounded-lg shadow-md text-sm font-bold text-white bg-green-500 hover:bg-green-600 transition duration-150">
+                        Borrow (Check Out)
+                    </button>
+                    <button type="button" id="return-button" class="flex-1 py-2.5 px-4 rounded-lg shadow-md text-sm font-bold text-white bg-red-500 hover:bg-red-600 transition duration-150">
+                        Return (Check In)
+                    </button>
+                    <button type="button" id="delete-button" class="flex-1 py-2.5 px-4 rounded-lg shadow-md text-sm font-bold text-white bg-gray-600 hover:bg-gray-700 transition duration-150">
+                        Delete Book
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Edit functionality removed -->
+
+    </div>
+
+    <script>
+        // --- Library Data Structure and Logic ---
+        let books = [];
+        let nextBookId = 101;
+
+        // Helper function for displaying messages
+        const displayMessage = (message, type = 'success') => {
+            const msgBox = document.getElementById('feedback-message');
+            msgBox.textContent = message;
+            msgBox.className = 'p-4 mb-4 rounded-lg font-medium text-sm';
+            
+            if (type === 'success') {
+                msgBox.classList.add('bg-green-100', 'text-green-800');
+            } else if (type === 'error') {
+                msgBox.classList.add('bg-red-100', 'text-red-800');
+            } else if (type === 'info') {
+                msgBox.classList.add('bg-blue-100', 'text-blue-800');
+            }
+            msgBox.classList.remove('hidden');
+
+            setTimeout(() => {
+                msgBox.classList.add('hidden');
+            }, 5000);
+        };
+        
+        // Find a book by ID
+        const findBook = (id) => books.find(book => book.id === id);
+
+        // 1. Add Book
+        const addBook = (title, author) => {
+            const newBook = {
+                id: nextBookId++,
+                title: title,
+                author: author,
+                significance: '',
+                isBorrowed: false
+            };
+            books.push(newBook);
+            displayMessage(`Book added: "${title}" (ID: ${newBook.id})`, 'success');
+            renderBookList();
+        };
+
+        // 2. Display Books (Render function)
+        const renderBookList = () => {
+            const tbody = document.getElementById('book-list-body');
+            tbody.innerHTML = ''; 
+
+            if (books.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500 italic">No books currently registered in the catalog.</td></tr>';
+                return;
+            }
+
+            books.forEach(book => {
+                const row = tbody.insertRow();
+                row.className = 'hover:bg-gray-50 transition duration-100';
+
+                // ID
+                row.insertCell().textContent = book.id;
+                row.cells[0].className = 'px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900';
+
+                // Title
+                row.insertCell().textContent = book.title;
+                row.cells[1].className = 'px-6 py-4 text-sm truncate max-w-xs book-title';
+
+                // Author
+                row.insertCell().textContent = book.author;
+                row.cells[2].className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-600';
+
+                // Description
+                const descriptionCell = row.insertCell();
+                descriptionCell.textContent = book.description || '-';
+                descriptionCell.className = 'px-6 py-4 max-w-sm text-sm text-gray-400';
+
+                // Status
+                const statusCell = row.insertCell();
+                statusCell.textContent = book.isBorrowed ? 'Borrowed' : 'Available';
+                statusCell.className = `px-6 py-4 whitespace-nowrap text-sm font-extrabold ${book.isBorrowed ? 'text-red-600' : 'text-green-600'}`;
+
+                // (no actions column)
+            });
+        };
+
+        // 3. Borrow Book
+        const borrowBook = (id) => {
+            const book = findBook(id);
+            if (!book) {
+                displayMessage(`Book with ID ${id} not found.`, 'error');
+                return;
+            }
+            if (book.isBorrowed) {
+                displayMessage(`Book ID ${id} ("${book.title}") is already borrowed.`, 'info');
+            } else {
+                book.isBorrowed = true;
+                displayMessage(`✅ Success! Book borrowed: "${book.title}"`, 'success');
+                renderBookList();
+            }
+        };
+
+        // 4. Return Book
+        const returnBook = (id) => {
+            const book = findBook(id);
+            if (!book) {
+                displayMessage(`Book with ID ${id} not found.`, 'error');
+                return;
+            }
+            if (!book.isBorrowed) {
+                displayMessage(`Book ID ${id} ("${book.title}") was not borrowed.`, 'info');
+            } else {
+                book.isBorrowed = false;
+                displayMessage(`🎉 Success! Book returned: "${book.title}"`, 'success');
+                renderBookList();
+            }
+        };
+
+        // --- Event Handlers and UI Management ---
+
+        // Tab switching logic
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const contentViews = document.querySelectorAll('.content-view');
+
+        const switchView = (targetId) => {
+            tabButtons.forEach(btn => {
+                const isActive = btn.dataset.target === targetId;
+                btn.classList.toggle('active', isActive);
+                btn.classList.toggle('text-indigo-700', isActive);
+                btn.classList.toggle('hover:bg-indigo-100', !isActive);
+                btn.classList.toggle('text-gray-700', !isActive);
+            });
+
+            contentViews.forEach(view => {
+                view.classList.toggle('hidden', view.id !== targetId);
+            });
+            
+            if (targetId === 'view-books') {
+                renderBookList();
+            }
+        };
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => switchView(button.dataset.target));
+        });
+
+        // Add Book Form submission
+        document.getElementById('add-book-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const titleInput = document.getElementById('new-title');
+            const authorInput = document.getElementById('new-author');
+            const descriptionInput = document.getElementById('new-description');
+            
+            const title = titleInput.value.trim();
+            const author = authorInput.value.trim();
+
+            if (title && author) {
+                const desc = descriptionInput.value.trim();
+                const newBook = {
+                    id: nextBookId++,
+                    title: title,
+                    author: author,
+                    description: desc,
+                    isBorrowed: false
+                };
+                books.push(newBook);
+                displayMessage(`Book added: "${title}" (ID: ${newBook.id})`, 'success');
+                renderBookList();
+                titleInput.value = '';
+                authorInput.value = '';
+                descriptionInput.value = '';
+                switchView('view-books'); 
+            } else {
+                 displayMessage("Title and Author fields are required.", 'error');
+            }
+        });
+
+        // Borrow/Return button handlers
+        const bookIdInput = document.getElementById('book-id-input');
+
+        document.getElementById('borrow-button').addEventListener('click', () => {
+            const id = parseInt(bookIdInput.value);
+            if (!isNaN(id) && id > 0) {
+                borrowBook(id);
+                bookIdInput.value = '';
+            } else {
+                displayMessage("Please enter a valid, positive Book ID.", 'error');
+            }
+        });
+
+        document.getElementById('return-button').addEventListener('click', () => {
+            const id = parseInt(bookIdInput.value);
+            if (!isNaN(id) && id > 0) {
+                returnBook(id);
+                bookIdInput.value = '';
+            } else {
+                displayMessage("Please enter a valid, positive Book ID.", 'error');
+            }
+        });
+
+        // Delete book handler
+        document.getElementById('delete-button').addEventListener('click', () => {
+            const id = parseInt(bookIdInput.value);
+            if (isNaN(id) || id <= 0) return displayMessage('Please enter a valid Book ID to delete.', 'error');
+            const book = findBook(id);
+            if (!book) return displayMessage(`No book found with ID ${id}.`, 'error');
+            if (!confirm(`Delete book ID ${id}: "${book.title}"? This cannot be undone.`)) return;
+            // remove
+            books = books.filter(b => b.id !== id);
+            displayMessage(`Book deleted: "${book.title}" (ID: ${id})`, 'info');
+            renderBookList();
+            bookIdInput.value = '';
+        });
+
+
+        // --- Initialization ---
+    // Add demonstration books (with concise one-line significance)
+    books.push({ id: nextBookId++, title: "The White Tiger", author: "Aravind Adiga", description: "Satirical novel on India's class divide (Booker Prize 2008).", isBorrowed: false });
+    books.push({ id: nextBookId++, title: "Train to Pakistan", author: "Khushwant Singh", description: "Powerful novel about the 1947 Partition and its human cost.", isBorrowed: false });
+    books.push({ id: nextBookId++, title: "Malgudi Days", author: "R. K. Narayan", description: "Beloved short stories depicting everyday life in Malgudi.", isBorrowed: false });
+    books.push({ id: nextBookId++, title: "The Palace of Illusions", author: "Chitra Banerjee Divakaruni", description: "Feminist retelling of the Mahabharata from Draupadi's view.", isBorrowed: false });
+    books.push({ id: nextBookId++, title: "The Immortals of Meluha (Shiva Trilogy)", author: "Amish Tripathi", description: "Popular mythological fiction reimagining Shiva as a human hero.", isBorrowed: false });
+
+    // Set the first book as borrowed for demonstration
+    const demoBook = findBook(101);
+    if (demoBook) demoBook.isBorrowed = true; 
+        
+        // Initial render and view setting
+        renderBookList(); 
+        switchView('view-books');
+        document.getElementById('feedback-message').classList.add('hidden'); // Hide initial success messages
+
+        // Edit functionality removed
+    </script>
+</body>
+</html>
